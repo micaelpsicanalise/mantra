@@ -102,6 +102,13 @@
   .hero .tagline{ font-size:13.5px; color:#D8D3E6; line-height:1.6; margin-top:10px; max-width:300px; margin-left:auto; margin-right:auto; position:relative; }
   .hero .google-btn{ margin:24px auto 0; position:relative; }
 
+  /* elementos clicáveis não devem virar seleção de texto no clique */
+  .day-card, .quick-card, .list-item, .cat-tab, .tab, .icon-btn, .btn-inline,
+  .day-card *, .quick-card *, .list-item *, .cat-tab *, .tab * {
+    -webkit-user-select:none; -moz-user-select:none; user-select:none;
+    -webkit-touch-callout:none;
+  }
+
   /* topo comum */
   .top-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
   .top-row h3{ font-size:17px; }
