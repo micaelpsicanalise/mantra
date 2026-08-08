@@ -39,28 +39,33 @@
   .view{ display:none; flex:1; flex-direction:column; padding:20px 20px 0; overflow-y:auto; }
   .view.active{ display:flex; }
 
+  .sidebar-nav{ display:none; }
+
   /* ---------- dashboard (telas largas) ---------- */
   @media (min-width:900px){
-    .device{ max-width:1100px; padding-top:0; }
-    .login-view{ max-width:none; }
-    .view{ padding:36px 44px 44px 152px; position:relative; min-height:100vh; }
-    .view.login-view{ padding:0 !important; }
+    .device{
+      max-width:1100px; padding-top:0; margin:0 auto;
+      display:grid; grid-template-columns:112px 1fr; align-items:start;
+    }
+    .device:has(#view-login.active){ display:block; max-width:none; }
+    .device:has(#view-login.active) .sidebar-nav{ display:none; }
 
-    .tabbar{
-      position:fixed; left:0; top:0; bottom:0; width:112px; margin-top:0;
-      flex-direction:column; justify-content:flex-start; align-items:center;
-      gap:10px; padding:96px 12px 24px; border-top:none; border-right:1px solid var(--line);
-      background:#fff; z-index:40;
+    .sidebar-nav{
+      grid-column:1; grid-row:1; position:sticky; top:0; align-self:start;
+      height:100vh; display:flex; flex-direction:column; align-items:center;
+      gap:26px; padding:26px 12px 24px; background:#fff; border-right:1px solid var(--line);
     }
-    .tabbar::before{
-      content:"🕉"; position:absolute; top:26px; left:0; right:0; text-align:center;
-      font-size:22px; color:var(--saffron);
-    }
-    .tab{ flex-direction:column; gap:6px; width:88px; padding:10px 6px; border-radius:14px; }
-    .tab.active{ background:var(--saffron-soft); }
-    .tab:nth-child(1) .glyph{ border-radius:50%; }
-    .tab:nth-child(2) .glyph{ transform:rotate(45deg); border-radius:5px; }
-    .tab:nth-child(3) .glyph{ border-radius:50% 50% 6px 6px; }
+    .sidebar-brand{ font-size:22px; color:var(--saffron); }
+    .sidebar-tabs{ display:flex; flex-direction:column; gap:10px; width:100%; }
+    .sidebar-tabs .tab{ flex-direction:column; gap:6px; width:100%; padding:10px 6px; border-radius:14px; }
+    .sidebar-tabs .tab.active{ background:var(--saffron-soft); }
+    .sidebar-tabs .tab:nth-child(1) .glyph{ border-radius:50%; }
+    .sidebar-tabs .tab:nth-child(2) .glyph{ transform:rotate(45deg); border-radius:5px; }
+    .sidebar-tabs .tab:nth-child(3) .glyph{ border-radius:50% 50% 6px 6px; }
+
+    .view{ grid-column:2; grid-row:1; padding:36px 44px 44px; position:relative; min-height:100vh; }
+    .view.login-view{ padding:0 !important; grid-column:1/-1; }
+    .view .tabbar{ display:none; } /* substituída pela sidebar-nav */
 
     #view-home{ display:grid; grid-template-columns:1.5fr 1fr; gap:18px; align-content:start; }
     #view-home .top-row{ grid-column:1/-1; margin-bottom:8px; }
@@ -205,6 +210,15 @@
 </head>
 <body>
   <div class="device">
+
+  <nav class="sidebar-nav" aria-label="Navegação principal">
+    <div class="sidebar-brand">🕉</div>
+    <div class="sidebar-tabs">
+      <button class="tab active" onclick="showView('home')"><span class="glyph"></span>Início</button>
+      <button class="tab" onclick="showView('biblioteca')"><span class="glyph"></span>Catálogo</button>
+      <button class="tab" onclick="showView('perfil')"><span class="glyph"></span>Perfil</button>
+    </div>
+  </nav>
 
     <!-- ================= LOGIN ================= -->
     <section id="view-login" class="view login-view active">
@@ -702,11 +716,13 @@
   function showView(name) {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById("view-" + name).classList.add("active");
-    document.querySelectorAll(".tabbar .tab").forEach(t => t.classList.remove("active"));
-    const bar = document.querySelector("#view-" + name + " .tabbar");
-    if (bar) {
-      const idx = { home: 0, biblioteca: 1, perfil: 2 }[name];
-      if (idx !== undefined) bar.children[idx].classList.add("active");
+    document.querySelectorAll(".tabbar .tab, .sidebar-tabs .tab").forEach(t => t.classList.remove("active"));
+    const idx = { home: 0, biblioteca: 1, perfil: 2 }[name];
+    if (idx !== undefined) {
+      const bar = document.querySelector("#view-" + name + " .tabbar");
+      if (bar) bar.children[idx].classList.add("active");
+      const sideTabs = document.querySelector(".sidebar-tabs");
+      if (sideTabs) sideTabs.children[idx].classList.add("active");
     }
   }
 
