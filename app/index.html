@@ -68,11 +68,22 @@
     .view .tabbar{ display:none; } /* substituída pela sidebar-nav */
 
     #view-home.active{ display:grid; grid-template-columns:1.5fr 1fr; gap:18px; align-content:start; }
-    #view-home .top-row{ grid-column:1/-1; margin-bottom:8px; }
-    #view-home #day-card{ grid-column:1; grid-row:2; margin-bottom:0; }
+    #view-home .top-row{ grid-column:1/-1; margin-bottom:8px; flex-direction:column; align-items:flex-start; gap:4px; }
+    #view-home .top-row .icon-btn{ position:absolute; top:36px; right:44px; }
+    #view-home .top-eyebrow{ display:block; font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--saffron); font-weight:700; }
+    #view-home .top-row h3{ font-size:38px; }
+    #view-home #day-card{ grid-column:1; grid-row:2; margin-bottom:0; padding:32px; }
+    #view-home #day-card h2{ font-size:28px; }
     #view-home #ishta-home-card{ grid-column:2; grid-row:2/4; margin-bottom:0; }
     #view-home .stat-row{ grid-column:1; grid-row:3; margin-bottom:0; }
+    #view-home .stat{ padding:22px; }
+    #view-home .stat .num{ font-size:34px; }
     #view-home .quick-grid{ grid-column:1/-1; grid-row:4; margin-bottom:0; grid-template-columns:repeat(4,1fr); }
+    #view-home .quick-card{ padding:22px; }
+    #view-home .quick-card .glyph{ width:38px; height:38px; border-radius:12px; }
+    #view-home .quick-card .glyph svg{ width:20px; height:20px; }
+    #view-home .quick-card .name{ font-size:16px; }
+    #view-biblioteca .top-row h3, #view-perfil .top-row h3{ font-size:30px; }
 
     #biblioteca-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:12px; align-content:start; }
     #biblioteca-list .list-item{ margin-bottom:0; flex-direction:column; align-items:flex-start; gap:10px; padding:16px; }
@@ -116,6 +127,7 @@
 
   /* topo comum */
   .top-row{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+  .top-eyebrow{ display:none; }
   .top-row h3{ font-size:17px; }
   .icon-btn{ width:34px; height:34px; border-radius:50%; background:#fff; border:1px solid var(--line); display:flex; align-items:center; justify-content:center; cursor:pointer; }
 
@@ -208,7 +220,7 @@
   .cidade-sugestao:hover{ background:var(--saffron-soft); }
 </style>
 </head>
-<body>
+<body data-decor-zone data-decor-dynamic>
   <div class="device">
 
   <nav class="sidebar-nav" aria-label="Navegação principal">
@@ -235,6 +247,7 @@
     <!-- ================= HOME ================= -->
     <section id="view-home" class="view">
       <div class="top-row">
+        <span class="top-eyebrow">Prática védica diária</span>
         <h3 id="greeting">Olá</h3>
         <div class="icon-btn" onclick="showView('perfil')">🕉</div>
       </div>

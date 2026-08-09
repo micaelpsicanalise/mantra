@@ -123,6 +123,7 @@
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
+        img.dataset.mantraDecor = '1';
 
         const rot = rnd(-25, 25).toFixed(1);
         const op = (opRange[0] + Math.random() * (opRange[1] - opRange[0])).toFixed(3);
@@ -152,7 +153,7 @@
     el.querySelectorAll(
       'img:not([data-decor]), svg, form, input, textarea, select, button, a, ' +
       '.btn, .quick-card, .day-card, .list-item, .stat, .pillar-card, .yantra-frame, ' +
-      '.method-toggle, .toggle-btn, .cat-tab, .tab, .sidebar-nav'
+      '.method-toggle, .toggle-btn, .cat-tab, .tab, .sidebar-nav, .hero, [data-decor-zone]'
     ).forEach(child => {
       const r = child.getBoundingClientRect();
       if (r.width > 40 && r.height > 20) {
@@ -174,7 +175,10 @@
 
     const zonesByTone = { dark: [], light: [] };
     zones.forEach(el => {
-      if (el.dataset.decorDone) return;
+      const dynamic = el.hasAttribute('data-decor-dynamic');
+      // zonas "dinâmicas" (ex.: o corpo de um app cujo conteúdo muda de
+      // tela pra tela) sempre redecoram; zonas estáticas decoram uma vez só.
+      if (!dynamic && el.dataset.decorDone) return;
       const tone = el.dataset.decorZone === 'light' ? 'light' : 'dark';
       zonesByTone[tone].push(el);
     });
@@ -189,11 +193,21 @@
 
       requestAnimationFrame(() => {
         els.forEach(el => {
-          el.dataset.decorDone = '1';
+          const dynamic = el.hasAttribute('data-decor-dynamic');
+          if (dynamic) {
+            // remove as mandalas da decoração anterior antes de recalcular,
+            // já que o conteúdo por trás mudou (troca de tela do app).
+            el.querySelectorAll(':scope > img[data-mantra-decor]').forEach(img => img.remove());
+          } else {
+            el.dataset.decorDone = '1';
+          }
 
           const pos = getComputedStyle(el).position;
           if (pos === 'static') el.style.position = 'relative';
-          if (getComputedStyle(el).overflow === 'visible') el.style.overflow = 'hidden';
+          // nunca trava overflow em body/html: isso quebraria a rolagem
+          // da página em telas que crescem (ex.: catálogo com muitos itens).
+          const isPageLevel = el === document.body || el === document.documentElement;
+          if (!isPageLevel && getComputedStyle(el).overflow === 'visible') el.style.overflow = 'hidden';
 
           const guards = getGuardRects(el);
           const placed = [];
