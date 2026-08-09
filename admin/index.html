@@ -40,7 +40,7 @@
   #upload-status.error{ color:var(--danger); }
 </style>
 </head>
-<body>
+<body data-decor-zone>
 
   <div id="view-gate" class="gate view active">
     <h1>Admin — Mantra</h1>
@@ -62,6 +62,7 @@
         <span class="tab-btn" data-tab="textos" onclick="switchTab('textos')">Textos</span>
         <span class="tab-btn" data-tab="dia" onclick="switchTab('dia')">Prática do dia</span>
         <span class="tab-btn" data-tab="deidades" onclick="switchTab('deidades')">Deidades</span>
+        <span class="tab-btn" data-tab="decor" onclick="switchTab('decor')">Decoração</span>
       </div>
 
       <!-- ---------- MANTRAS ---------- -->
@@ -245,6 +246,29 @@
         </div>
       </div>
 
+      <!-- ---------- DECORAÇÃO (mandalas de fundo) ---------- -->
+      <div id="panel-decor" class="panel" style="display:none;">
+        <div class="card">
+          <h2>Nova mandala decorativa</h2>
+          <p class="muted" style="margin:-4px 0 12px;">Sobe uma imagem (SVG com fundo transparente funciona melhor) pra virar decoração de fundo no site, no app e no admin.</p>
+          <label>Tom</label>
+          <select id="decor-tone">
+            <option value="dark">Escura — pra usar sobre fundo claro (creme)</option>
+            <option value="light">Clara — pra usar sobre fundo escuro (índigo)</option>
+          </select>
+          <label>Imagem</label>
+          <input type="file" id="decor-arquivo" accept="image/*">
+          <p id="decor-upload-status" class="upload-status"></p>
+          <img id="decor-preview" style="display:none; width:80px; height:80px; object-fit:contain; margin-top:8px; background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:6px;">
+          <div style="margin-top:16px; display:flex; gap:10px;">
+            <button class="btn btn-primary" onclick="saveDecor()">Adicionar mandala</button>
+          </div>
+        </div>
+        <div class="card"><h2>Mandalas cadastradas</h2>
+          <table><thead><tr><th>Prévia</th><th>Tom</th><th>Ativa</th><th></th></tr></thead><tbody id="decor-table"></tbody></table>
+        </div>
+      </div>
+
     </div>
   </div>
 
@@ -256,8 +280,8 @@
 
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   let session = null;
-  const cache = { mantras: [], yantras: [], yoga: [], textos: [], deidades: [] };
-  const pendingFiles = { mantras: null, yantras: null, yoga: null, yogaVideo: null, deidades: null };
+  const cache = { mantras: [], yantras: [], yoga: [], textos: [], deidades: [], decor: [] };
+  const pendingFiles = { mantras: null, yantras: null, yoga: null, yogaVideo: null, deidades: null, decor: null };
   const DIAS = ["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
 
   /* ---------------- AUTH ---------------- */
@@ -291,17 +315,18 @@
 
   /* ---------------- CARREGAR TUDO ---------------- */
   async function loadAll() {
-    const [m, y, p, t, d] = await Promise.all([
+    const [m, y, p, t, d, dec] = await Promise.all([
       supabaseClient.from("mantra_mantras").select("*").order("ordem"),
       supabaseClient.from("mantra_yantras").select("*").order("ordem"),
       supabaseClient.from("mantra_praticas_yoga").select("*").order("ordem"),
       supabaseClient.from("mantra_textos").select("*").order("ordem"),
       supabaseClient.from("mantra_deidades").select("*").order("ordem"),
+      supabaseClient.from("mandala_decor").select("*").order("created_at", { ascending: false }),
     ]);
     cache.mantras = m.data || []; cache.yantras = y.data || []; cache.yoga = p.data || []; cache.textos = t.data || [];
-    cache.deidades = d.data || [];
+    cache.deidades = d.data || []; cache.decor = dec.data || [];
     renderMantrasTable(); renderYantrasTable(); renderYogaTable(); renderTextosTable(); renderDiaForm();
-    renderDeidadesTable(); preencherSelectsDeidade();
+    renderDeidadesTable(); preencherSelectsDeidade(); renderDecorTable();
   }
 
   function esc(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
@@ -684,6 +709,52 @@
     alert("Prática do dia salva.");
   }
 
+  /* ============ DECORAÇÃO (mandalas de fundo) ============ */
+  document.getElementById("decor-arquivo").addEventListener("change", e => {
+    pendingFiles.decor = e.target.files[0] || null;
+    document.getElementById("decor-upload-status").textContent = pendingFiles.decor ? `Selecionado: ${pendingFiles.decor.name}` : "";
+    const preview = document.getElementById("decor-preview");
+    if (pendingFiles.decor) { preview.src = URL.createObjectURL(pendingFiles.decor); preview.style.display = "block"; }
+    else preview.style.display = "none";
+  });
+  function renderDecorTable() {
+    document.getElementById("decor-table").innerHTML = cache.decor.map(d => `
+      <tr>
+        <td><img class="thumb" style="background:${d.tone === "light" ? "var(--indigo-dark)" : "var(--bg)"};" src="${d.image_url}"></td>
+        <td>${d.tone === "light" ? "Clara (fundo escuro)" : "Escura (fundo claro)"}</td>
+        <td><input type="checkbox" ${d.decor ? "checked" : ""} onchange="toggleDecorAtiva('${d.id}', this.checked)"></td>
+        <td><button class="btn btn-sm" onclick="deleteDecor('${d.id}')">Excluir</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="4" class="muted">Nenhuma ainda — sobe a primeira aí em cima.</td></tr>`;
+  }
+  async function saveDecor() {
+    const status = document.getElementById("decor-upload-status");
+    if (!pendingFiles.decor) { status.textContent = "Escolhe uma imagem primeiro."; status.classList.add("error"); return; }
+    try {
+      status.textContent = "Enviando imagem..."; status.classList.remove("error");
+      const imageUrl = await uploadArquivo(pendingFiles.decor);
+      const tone = document.getElementById("decor-tone").value;
+      const { error } = await supabaseClient.from("mandala_decor").insert({ image_url: imageUrl, tone, decor: true });
+      if (error) throw error;
+      pendingFiles.decor = null;
+      document.getElementById("decor-arquivo").value = "";
+      document.getElementById("decor-preview").style.display = "none";
+      status.textContent = "";
+      await loadAll();
+    } catch (err) { status.textContent = "Erro: " + err.message; status.classList.add("error"); }
+  }
+  async function toggleDecorAtiva(id, checked) {
+    const { error } = await supabaseClient.from("mandala_decor").update({ decor: checked }).eq("id", id);
+    if (error) { alert("Erro: " + error.message); return; }
+    const item = cache.decor.find(d => d.id === id); if (item) item.decor = checked;
+  }
+  async function deleteDecor(id) {
+    if (!confirm("Excluir essa mandala?")) return;
+    const { error } = await supabaseClient.from("mandala_decor").delete().eq("id", id);
+    if (error) { alert("Erro: " + error.message); return; }
+    await loadAll();
+  }
+
   /* ---------------- RESET ---------------- */
   function resetForm(kind) {
     document.querySelectorAll(`#panel-${kind} input[type=text], #panel-${kind} input[type=number], #panel-${kind} textarea`).forEach(el => el.value = el.type === "number" ? 0 : "");
@@ -702,5 +773,6 @@
 
   document.addEventListener("DOMContentLoaded", checkSession);
 </script>
+<script src="../flash-decor-mantra.js"></script>
 </body>
 </html>
